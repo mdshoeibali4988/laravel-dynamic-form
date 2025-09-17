@@ -33,34 +33,51 @@
                         <label class="form-label">{{ $f->field_label }}</label>
 
                         @switch($f->field_function_id)
-                            @case(1)
+                            @case(1) {{-- Text --}}
                                 <input type="text" name="{{ $inputName }}" class="form-control" value="{{ old($inputName) }}">
                                 @break
-                            @case(2)
+
+                            @case(2) {{-- Dropdown --}}
                                 <select name="{{ $inputName }}" class="form-select">
                                     <option value="">-- Select --</option>
                                     <option value="Option1" {{ old($inputName) == 'Option1' ? 'selected' : '' }}>Option 1</option>
                                     <option value="Option2" {{ old($inputName) == 'Option2' ? 'selected' : '' }}>Option 2</option>
                                 </select>
                                 @break
-                            @case(3)
+
+                            @case(3) {{-- Readonly text --}}
                                 <input type="text" name="{{ $inputName }}" class="form-control" value="{{ old($inputName) }}" readonly>
                                 @break
-                            @case(4)
+
+                            @case(4) {{-- Date --}}
                                 <input type="date" name="{{ $inputName }}" class="form-control" value="{{ old($inputName) }}">
                                 @break
-                            @case(5)
+
+                            @case(5) {{-- File --}}
                                 <input type="file" name="{{ $inputName }}" class="form-control">
                                 @break
-                            @case(6)
+
+                            @case(6) {{-- DateTime --}}
                                 <input type="datetime-local" name="{{ $inputName }}" class="form-control" value="{{ old($inputName) }}">
                                 @break
-                            @case(7)
-                                <input type="number" step="any" name="{{ $inputName }}" class="form-control" value="{{ old($inputName) }}">
+
+                            @case(7) {{-- Number --}}
+                                <input type="number" step="any" name="{{ $inputName }}" class="form-control {{ strtolower($f->field_name) }}" value="{{ old($inputName) }}">
                                 @break
-                            @case(8)
+
+                            @case(8) {{-- Textarea --}}
                                 <textarea name="{{ $inputName }}" class="form-control">{{ old($inputName) }}</textarea>
                                 @break
+
+                            @case(10) {{-- Calculation --}}
+                                        <input type="number"
+                                    name="{{ $inputName }}"
+                                    class="form-control header-calc-field {{ $f->field_name }}"
+                                    data-formula="{{ $f->field_value }}" {{-- e.g. sum(Total_price) --}}
+                                    readonly>
+
+                                @break
+
                             @default
                                 <input type="text" name="{{ $inputName }}" class="form-control" value="{{ old($inputName) }}">
                         @endswitch
@@ -73,8 +90,8 @@
             </div>
         </div>
 
-       <!-- CHILD TABLES -->
-@foreach($children as $child)
+        <!-- ================= CHILD TABLES ================= -->
+      @foreach($children as $child)
 <div class="card mb-4">
     <div class="card-header">
         <h4>{{ $child->display_name ?? $child->table_name }}</h4>
@@ -84,156 +101,174 @@
             <thead>
                 <tr>
                     @foreach($childFields[$child->table_name] as $f)
-                        @if(strtolower($f->field_name) !== 'total') <!-- Skip Total field -->
-                            <th>{{ $f->field_label }}</th>
-                        @endif
+                        <th>{{ $f->field_label }}</th>
                     @endforeach
-                    <th>Total</th> <!-- Only UI total column -->
                     <th>Action</th>
                 </tr>
             </thead>
+
             <tbody>
                 <tr>
-                    @foreach($childFields[$child->table_name] as $f)
-                        @if(strtolower($f->field_name) !== 'total') <!-- Skip Total field -->
-                            <td>
-                                @php
-                                    $classes = '';
-                                    if(strtolower($f->field_name) == 'qty') $classes = 'qty';
-                                    if(strtolower($f->field_name) == 'price') $classes = 'price';
-                                @endphp
+                   @foreach($childFields[$child->table_name] as $f)
+    @php $inputName = 'child['.$child->table_name.']['.$f->field_name.'][]'; @endphp
+    <td>
+        @switch($f->field_function_id)
+            @case(7) {{-- Number fields --}}
+                <input type="number" step="any"
+                       name="{{ $inputName }}"
+                       class="form-control {{ strtolower($f->field_name) }}">
+                @break
 
-                                <input type="{{ $f->field_function_id == 7 ? 'number' : 'text' }}" 
-                                       step="any" 
-                                       name="child[{{ $child->table_name }}][{{ $f->field_name }}][]" 
-                                       class="form-control {{ $classes }}">
-                            </td>
-                        @endif
-                    @endforeach
-                    <td><input type="number" class="form-control total" readonly></td>
-                    <td><button type="button" class="btn btn-danger btn-sm removeRow">Remove</button></td>
+            @case(10) {{-- Calculation field --}}
+               <input type="number" step="any"
+                       name="{{ $inputName }}"
+                       class="form-control row-calc-field {{ $f->field_name }}"
+                       data-formula="{{ $f->field_value }}" {{-- e.g. Qty*Price --}}
+                       readonly>
+                @break
+
+            @default
+                <input type="text"
+                       name="{{ $inputName }}"
+                       class="form-control">
+        @endswitch
+    </td>
+@endforeach
+
+
+                    <td>
+                        <button type="button" class="btn btn-danger btn-sm removeRow">Remove</button>
+                    </td>
                 </tr>
             </tbody>
-            <tfoot>
-                <tr>
-                    <td colspan="{{ count($childFields[$child->table_name]) }}">Grand Total</td>
-                    <td><input type="number" class="form-control grandTotal" readonly></td>
-                    <td></td>
-                </tr>
-            </tfoot>
         </table>
+
         <button type="button" class="btn btn-secondary btn-sm addRow" data-child="{{ $child->id }}">+ Add Row</button>
     </div>
 </div>
 @endforeach
 
-<!-- ================= FORM ACTIONS ================= -->
-<div class="mb-4">
-    <button type="submit" class="btn btn-primary">Save All</button>
-    <a href="{{ route('table_master.index') }}" class="btn btn-secondary">Cancel</a>
-</div>
+        <!-- ================= FORM ACTIONS ================= -->
+        <div class="mb-4">
+            <button type="submit" class="btn btn-primary">Save All</button>
+            <a href="{{ route('table_master.index') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+    <!-- FORM END -->
+
+
+{{-- Calculation script (delegated events) --}}
+
+
+
+
+<!-- <script>
+document.addEventListener('input', function() {
+  document.querySelectorAll('.invoice-row').forEach(function(row) {
+    let totalField = row.querySelector('.calculation-field');
+    let formula = totalField.getAttribute('data-formula'); // e.g. "Qty*price"
+    
+    // Prepare variables for formula from input classes
+    let Qty = parseFloat(row.querySelector('.qty-field')?.value) || 0;
+    let price = parseFloat(row.querySelector('.price-field')?.value) || 0;
+
+    try {
+      let result = Function('Qty', 'price', `return ${formula}`)(Qty, price);
+      totalField.value = result;
+    } catch(e) {
+      totalField.value = '';
+    }
+  });
+});
+
+</script> -->
+
 
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener("input", function(e) {
+    const row = e.target.closest("tr");
 
-    function updateGrandTotal(tableId){
-        const table = document.querySelector('#childTable-' + tableId);
-        const grandTotalInput = table.querySelector('.grandTotal');
-        let total = 0;
-        table.querySelectorAll('.total').forEach(input => {
-            total += parseFloat(input.value) || 0;
+    // --- Row level calculations (Qty*Price etc.)
+    if (row) {
+        row.querySelectorAll(".row-calc-field").forEach(function(calcField) {
+            const formula = calcField.dataset.formula; // e.g., "Qty*Price"
+            if (!formula || formula.toLowerCase().startsWith("sum(")) return;
+
+            let expr = formula;
+            const matches = formula.match(/\b\w+\b/g); // e.g., ["Qty", "Price"]
+
+            if (matches) {
+                matches.forEach(function(variable) {
+                    const input = row.querySelector(`[name*="[${variable}]"]`);
+                    const value = input ? parseFloat(input.value) || 0 : 0;
+                    expr = expr.replace(new RegExp(variable, "gi"), value);
+                });
+            }
+
+            try {
+                calcField.value = eval(expr).toFixed(2);
+            } catch {
+                calcField.value = 0;
+            }
         });
-        grandTotalInput.value = total;
     }
 
-    // Add Row
-    document.querySelectorAll('.addRow').forEach(btn => {
-        btn.addEventListener('click', function () {
-            let childId = this.dataset.child;
-            let tbody = document.querySelector('#childTable-' + childId + ' tbody');
-            let firstRow = tbody.querySelector('tr');
-            let newRow = firstRow.cloneNode(true);
-            newRow.querySelectorAll('input').forEach(input => input.value = '');
-            tbody.appendChild(newRow);
-            updateGrandTotal(childId);
-        });
-    });
+    // --- Header level calculations (Grand Total sum of all rows)
+    document.querySelectorAll(".header-calc-field").forEach(function(headerField) {
+        const formula = headerField.dataset.formula; // e.g., "sum(Total_price)"
+        if (!formula) return;
 
-    // Remove Row
-    document.addEventListener('click', function(e) {
-        if(e.target.classList.contains('removeRow')){
-            const row = e.target.closest('tr');
-            const tbody = row.closest('tbody');
-            if(tbody.querySelectorAll('tr').length > 1) row.remove();
+        let match = formula.match(/sum\((\w+)\)/i);
+        if (match) {
+            const targetField = match[1]; // e.g., "Total_price"
+
+            let sum = 0;
+            document.querySelectorAll(`.${targetField}`).forEach(function(input) {
+                sum += parseFloat(input.value) || 0;
+            });
+
+            headerField.value = sum.toFixed(2);
         }
     });
-
-    // Qty × Price → Total & Grand Total
-    document.addEventListener('input', function(e){
-        if(e.target.classList.contains('qty') || e.target.classList.contains('price')){
-            const row = e.target.closest('tr');
-            const qty = parseFloat(row.querySelector('.qty')?.value) || 0;
-            const price = parseFloat(row.querySelector('.price')?.value) || 0;
-            const totalInput = row.querySelector('.total');
-            if(totalInput) totalInput.value = qty * price;
-
-            const table = row.closest('table');
-            const grandTotalInput = table.querySelector('.grandTotal');
-            let grandTotal = 0;
-            table.querySelectorAll('.total').forEach(input => { grandTotal += parseFloat(input.value) || 0; });
-            if(grandTotalInput) grandTotalInput.value = grandTotal;
-        }
-    });
-
 });
 </script>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    // Add Row
-    document.querySelectorAll('.addRow').forEach(btn => {
-        btn.addEventListener('click', function () {
-            let childId = this.dataset.child;
-            let table = document.querySelector(`#childTable-${childId} tbody`);
-            let firstRow = table.querySelector('tr');
-            let newRow = firstRow.cloneNode(true);
 
-            // Clear values
-            newRow.querySelectorAll('input, select, textarea').forEach(input => input.value = '');
-            table.appendChild(newRow);
-            updateGrandTotal(childId);
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+    // ================= Add Row =================
+    document.querySelectorAll('.addRow').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const childId = this.dataset.child;
+            const tbody = document.querySelector('#childTable-' + childId + ' tbody');
+            const firstRow = tbody.querySelector('tr');
+            const newRow = firstRow.cloneNode(true);
+
+            // Clear all input values in the cloned row
+            newRow.querySelectorAll('input').forEach(input => {
+                input.value = '';
+            });
+
+            tbody.appendChild(newRow);
         });
     });
 
-    // Remove Row
+    // ================= Remove Row =================
     document.addEventListener('click', function(e) {
-        if(e.target.classList.contains('removeRow')) {
-            let row = e.target.closest('tr');
-            let tbody = row.closest('tbody');
-            if(tbody.querySelectorAll('tr').length > 1) {
+        if (e.target.classList.contains('removeRow')) {
+            const row = e.target.closest('tr');
+            const tbody = row.closest('tbody');
+            if (tbody.querySelectorAll('tr').length > 1) {
                 row.remove();
             }
         }
     });
-
-    // Qty × Price → Total
-    document.addEventListener('input', function(e) {
-        if(e.target.classList.contains('qty') || e.target.classList.contains('price')) {
-            const row = e.target.closest('tr');
-            const qty = parseFloat(row.querySelector('.qty')?.value) || 0;
-            const price = parseFloat(row.querySelector('.price')?.value) || 0;
-            const totalInput = row.querySelector('.total');
-            if(totalInput) totalInput.value = qty * price;
-
-            // Update grand total
-            const table = row.closest('table');
-            const grandTotalInput = table.querySelector('.grandTotal');
-            let grandTotal = 0;
-            table.querySelectorAll('.total').forEach(input => { grandTotal += parseFloat(input.value) || 0; });
-            if(grandTotalInput) grandTotalInput.value = grandTotal;
-        }
-    });
 });
+
 </script>
-@endsection
+

@@ -99,24 +99,6 @@ public function destroy($tableId, $id)
      * Delete record
      */
    
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    
-    
-    
     
     // Show form for a table
    
@@ -211,6 +193,17 @@ public function storeForm(Request $request, $tableId)
                 $rules[$inputName] = 'required|string';
                 $data[$field->field_name] = $request->input($inputName);
                 break;
+
+   case 10: // Calculation (total_price)
+    $qty   = $request->input('quantity'); // take directly from UI
+    $price = $request->input('price');
+
+    $data[$field->field_name] = is_numeric($qty) && is_numeric($price) ? $qty * $price : 0;
+    break;
+
+
+
+
 
             default:
                 $rules[$inputName] = 'required|string';

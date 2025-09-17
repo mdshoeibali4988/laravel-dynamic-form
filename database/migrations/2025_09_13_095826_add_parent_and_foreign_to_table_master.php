@@ -12,7 +12,7 @@ class AddParentAndForeignToTableMaster extends Migration
             $table->unsignedBigInteger('parent_table_id')->nullable()->after('table_name');
             $table->string('foreign_key')->nullable()->after('parent_table_id');
             // optional foreign reference to same table_master table (keeps DB consistency)
-            $table->foreign('parent_table_id')->references('id')->on('table_master')->onDelete('set null');
+            $table->foreign('parent_table_id')->references('id')->on('table_masters')->onDelete('set null');
         });
     }
 
