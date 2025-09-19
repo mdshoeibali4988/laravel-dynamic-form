@@ -37,14 +37,13 @@
                                 <input type="text" name="{{ $inputName }}" class="form-control" value="{{ old($inputName) }}">
                                 @break
 
-                            @case(2) {{-- Dropdown --}}
-                                <select name="{{ $inputName }}" class="form-select">
-                                    <option value="">-- Select --</option>
-                                    <option value="Option1" {{ old($inputName) == 'Option1' ? 'selected' : '' }}>Option 1</option>
-                                    <option value="Option2" {{ old($inputName) == 'Option2' ? 'selected' : '' }}>Option 2</option>
+                           @case(2) {{-- GST Dropdown --}}
+                                <select id="gst" name="gst" class="form-control" required>
+                                    <option value="">-- Select GST --</option>
+                                    <option value="18">18%</option>
+                                    <option value="21">21%</option>
                                 </select>
                                 @break
-
                             @case(3) {{-- Readonly text --}}
                                 <input type="text" name="{{ $inputName }}" class="form-control" value="{{ old($inputName) }}" readonly>
                                 @break
@@ -185,54 +184,126 @@ document.addEventListener('input', function() {
 
 
 
+
+
+
+
+
+
+
+
+
 <script>
+    // document.querySelector("#gst").addEventListener("input", function(e) {
+    // call your row + header calculation functions here
+// });
+
+
+
 document.addEventListener("input", function(e) {
-    const row = e.target.closest("tr");
+    const row= e.target.closest("tr");
 
-    // --- Row level calculations (Qty*Price etc.)
-    if (row) {
-        row.querySelectorAll(".row-calc-field").forEach(function(calcField) {
-            const formula = calcField.dataset.formula; // e.g., "Qty*Price"
-            if (!formula || formula.toLowerCase().startsWith("sum(")) return;
 
-            let expr = formula;
-            const matches = formula.match(/\b\w+\b/g); // e.g., ["Qty", "Price"]
 
-            if (matches) {
-                matches.forEach(function(variable) {
-                    const input = row.querySelector(`[name*="[${variable}]"]`);
-                    const value = input ? parseFloat(input.value) || 0 : 0;
-                    expr = expr.replace(new RegExp(variable, "gi"), value);
-                });
-            }
 
-            try {
-                calcField.value = eval(expr).toFixed(2);
-            } catch {
-                calcField.value = 0;
-            }
-        });
-    }
 
-    // --- Header level calculations (Grand Total sum of all rows)
-    document.querySelectorAll(".header-calc-field").forEach(function(headerField) {
-        const formula = headerField.dataset.formula; // e.g., "sum(Total_price)"
-        if (!formula) return;
 
-        let match = formula.match(/sum\((\w+)\)/i);
-        if (match) {
-            const targetField = match[1]; // e.g., "Total_price"
+  document.querySelectorAll(".row-calc-field").forEach(function(rowField) {
+    const formula = rowField.dataset.formula; // e.g., "sum(total_price)+sum(gst)"
+    if (!formula) return;
 
-            let sum = 0;
-            document.querySelectorAll(`.${targetField}`).forEach(function(input) {
-                sum += parseFloat(input.value) || 0;
-            });
+    let result = formula;
+    console.log("Formula:", formula);
 
-            headerField.value = sum.toFixed(2);
+const matches = formula.match(/\b[a-zA-Z_]\w*\b/g);
+
+    console.log("Matches:", matches);
+        if (matches) {
+            matches.forEach(function(variable) {
+                let value = 0;
+                console.log("Variable:", variable);
+
+                // Try to get value from input in the same row
+                const input = row ? row.querySelector(`[name*="[${variable}]"]`) : null;
+                if (input) {
+                    value = parseFloat(input.value) || 0;
+                    console.log(`Value for ${variable} in row:`, value);
+
+                }
+
+                // If variable is GST, try to fetch it from header dropdown
+                if (variable.toLowerCase() === "gst") {
+                    // const value = parseFloat(document.getElementById("gst").value) || 0;
+                     value = parseFloat(document.querySelector("#gst")?.value) || 0;
+                     console.log("GST Value:", value);
+                    // const gstDropdown = document.querySelector("#gst");
+                    // if (gstDropdown) {
+                    //     value = parseFloat(gstDropdown.value) || 0;
+                    // }
+                }
+                result = result.replace(new RegExp(variable, "gi"), value);
+                console.log("Replaced Result:", result);
+     });
         }
+
+                try {
+                        rowField.value = eval(result).toFixed(2);
+                    } catch (e) {
+                        console.error("Invalid formula:", formula);
+                        rowField.value = 0;
+                    }
+                });
+
+
+
+
+
+
+    document.querySelectorAll(".header-calc-field").forEach(function(headerField) {
+    const formula = headerField.dataset.formula; // e.g., "sum(Total_price)+sum(gst)"
+    if (!formula) return;
+
+    let result = formula;
+
+    // Find all sum(field) occurrences
+    const sumMatchesArray = Array.from(formula.matchAll(/sum\((\w+)\)/gi));
+
+    sumMatchesArray.forEach(match => {
+        const targetField = match[1]; 
+        let sum = 0;
+
+        // Sum values of all inputs with this class
+        document.querySelectorAll(`.${targetField}`).forEach(function(input) {
+            sum += parseFloat(input.value) || 0;
+        });
+
+        // Replace all occurrences of sum(field) in the formula
+        const regex = new RegExp(`sum\\(${targetField}\\)`, "gi");
+        result = result.replace(regex, sum);
     });
+
+    // Evaluate final formula
+    try {
+        headerField.value = eval(result).toFixed(2);
+    } catch (e) {
+        console.error("Invalid header formula:", formula, "Result:", result, e);
+        headerField.value = 0;
+    }
 });
+
+});
+
+document.querySelector("#gst").addEventListener("change", function() {
+    // Trigger input event to run your existing calculation code
+    const event = new Event('input', { bubbles: true });
+    this.dispatchEvent(event);
+});
+
 </script>
+
+
+
+
 
 
 
@@ -271,4 +342,3 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 </script>
-

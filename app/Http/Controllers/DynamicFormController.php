@@ -155,7 +155,7 @@ public function storeForm(Request $request, $tableId)
                 break;
 
             case 2: // Select
-                $rules[$inputName] = 'required|string';
+                $rules[$inputName] = 'string';
                 $data[$field->field_name] = $request->input($inputName);
                 break;
 
